@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathSolver AI - Penyelesai Soal Matematika</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Marked.js for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Styling khusus untuk output Markdown & KaTeX */
+        .math-output h1, .math-output h2, .math-output h3 {
+            font-weight: 700;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: #1e293b;
+        }
+        .dark .math-output h1, .dark .math-output h2, .dark .math-output h3 {
+            color: #f8fafc;
+        }
+        .math-output h3 {
+            font-size: 1.125rem;
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .dark .math-output h3 {
+            color: #818cf8;
+        }
+        .math-output p {
+            margin-bottom: 0.75rem;
+            line-height: 1.7;
+        }
+        .math-output ul, .math-output ol {
+            margin-left: 1.5rem;
+            margin-bottom: 0.75rem;
+            list-style-type: disc;
+        }
+        .math-output ol {
+            list-style-type: decimal;
+        }
+        .math-output li {
+            margin-bottom: 0.35rem;
+            line-height: 1.6;
+        }
+        .math-output strong {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .dark .math-output strong {
+            color: #f1f5f9;
+        }
+        .math-output blockquote {
+            border-left: 4px solid #6366f1;
+            padding: 0.75rem 1rem;
+            background-color: #eef2ff;
+            border-radius: 0 0.75rem 0.75rem 0;
+            margin: 1rem 0;
+        }
+        .dark .math-output blockquote {
+            background-color: rgba(99, 102, 241, 0.15);
+            border-left-color: #818cf8;
+        }
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.4rem 0;
+            margin: 0.4rem 0;
+        }
+        /* Styling tambahan untuk baris langkah matematika yang rapi seperti buku tulis */
+        .math-output {
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+        .math-output p {
+            margin-bottom: 0.4rem;
+        }
+        .math-output .katex {
+            font-size: 1.15em;
+        }
+        /* Animasi pulse lembut untuk loading */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        .dark .skeleton {
+            background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+            background-size: 200% 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 font-sans antialiased">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Logo & Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <i data-lucide="sigma" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 dark:from-indigo-400 dark:to-blue-400 bg-clip-text text-transparent leading-tight">
+                        MathSolver AI
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
+                        Penyelesai Soal Matematika Cerdas & Bertahap
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="openApiKeyModalBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span id="apiKeyBtnLabel">Set API Key</span>
+                </button>
+                <button id="toggleHistoryBtn" class="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                    <span>Riwayat</span>
+                </button>
+                <button id="themeToggleBtn" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Kolom Kiri / Utama: Input & Solusi -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                
+                <!-- Kartu Input Soal -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="edit-3" class="w-5 h-5 text-indigo-500"></i>
+                            Masukkan Soal Matematika
+                        </h2>
+                        <button id="clearInputBtn" class="text-xs font-medium text-slate-500 hover:text-red-500 dark:text-slate-400 dark:hover:text-red-400 flex items-center gap-1 transition-colors hidden">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Bersihkan
+                        </button>
+                    </div>
+
+                    <!-- Textarea Soal -->
+                    <div class="relative">
+                        <textarea 
+                            id="problemInput" 
+                            rows="4" 
+                            placeholder="Ketik soal matematika di sini (contoh: x^2 - 5x + 6 = 0), gunakan Keyboard MTK di bawah, atau tempel gambar (Ctrl+V)..."
+                            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 p-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-y text-sm sm:text-base leading-relaxed font-mono"
+                        ></textarea>
+                    </div>
+
+                    <!-- Toggle & Panel Keyboard Simbol Matematika -->
+                    <div class="mt-3">
+                        <div class="flex items-center justify-between">
+                            <button type="button" id="toggleKeyboardBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+                                <i data-lucide="keyboard" class="w-4 h-4"></i>
+                                <span>Keyboard MTK</span>
+                                <i id="keyboardChevron" data-lucide="chevron-up" class="w-4 h-4 transition-transform duration-200"></i>
+                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="kbBackspaceBtn" title="Hapus 1 Karakter" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
+                                    <i data-lucide="delete" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Hapus</span>
+                                </button>
+                                <button type="button" id="kbClearBtn" title="Bersihkan Input" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 transition-colors">
+                                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Clear</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Container Keyboard -->
+                        <div id="mathKeyboardPanel" class="mt-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-800/70 p-3 transition-all">
+                            <!-- Tab Kategori -->
+                            <div class="flex flex-wrap gap-1.5 mb-3 border-b border-slate-200 dark:border-slate-700 pb-2">
+                                <button type="button" data-tab="dasar" class="kb-tab active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm transition-colors">Dasar & Aljabar</button>
+                                <button type="button" data-tab="kalkulus" class="kb-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">Kalkulus & Fungsi</button>
+                                <button type="button" data-tab="himpunan" class="kb-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">Pertidaksamaan & Himpunan</button>
+                                <button type="button" data-tab="yunani" class="kb-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">Yunani & Geometri</button>
+                            </div>
+
+                            <!-- Grid Tombol Simbol (Diisi via JS) -->
+                            <div id="kbKeysGrid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5">
+                                <!-- Tombol dirender di sini -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preview Gambar Jika Ada -->
+                    <div id="imagePreviewContainer" class="hidden mt-4 relative group inline-block">
+                        <div class="relative rounded-xl overflow-hidden border-2 border-indigo-200 dark:border-indigo-800 bg-slate-100 dark:bg-slate-800 max-w-xs sm:max-w-sm">
+                            <img id="imagePreview" src="" alt="Preview Soal" class="max-h-48 w-auto object-contain mx-auto">
+                            <button id="removeImageBtn" title="Hapus Gambar" class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-md transition-transform hover:scale-105">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i> Gambar siap dianalisis bersama teks (jika ada).
+                        </p>
+                    </div>
+
+                    <!-- Toolbar Upload & Submit -->
+                    <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <!-- Tombol Upload & Paste -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="file" id="imageFileInput" accept="image/*" class="hidden">
+                            <button type="button" id="uploadImageBtn" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors">
+                                <i data-lucide="image-plus" class="w-4 h-4 text-indigo-500"></i>
+                                <span>Unggah Foto Soal</span>
+                            </button>
+                            <span class="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline">atau tekan Ctrl+V untuk tempel gambar</span>
+                        </div>
+
+                        <!-- Tombol Selesaikan Soal -->
+                        <button id="solveBtn" class="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/25 hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i data-lucide="sparkles" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                            <span>Selesaikan Soal</span>
+                        </button>
+                    </div>
+
+                    <!-- Contoh Soal Cepat (Chips) -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">
+                            Coba Contoh Soal Cepat:
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="example-chip px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-medium border border-indigo-100 dark:border-indigo-900/50 transition-colors"
+                                data-prompt="Tentukan akar-akar dari persamaan kuadrat x^2 - 7x + 12 = 0 menggunakan rumus kuadrat (ABC).">
+                                Persamaan Kuadrat
+                            </button>
+                            <button class="example-chip px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-100 dark:border-blue-900/50 transition-colors"
+                                data-prompt="Carilah turunan pertama dari fungsi f(x) = (3x^2 + 2)(2x - 5) dengan aturan perkalian.">
+                                Turunan (Kalkulus)
+                            </button>
+                            <button class="example-chip px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium border border-emerald-100 dark:border-emerald-900/50 transition-colors"
+                                data-prompt="Hitunglah integral tentu dari 0 sampai 2 untuk fungsi (3x^2 + 2x) dx.">
+                                Integral Tentu
+                            </button>
+                            <button class="example-chip px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 text-xs font-medium border border-purple-100 dark:border-purple-900/50 transition-colors"
+                                data-prompt="Tentukan nilai x dan y dari sistem persamaan linear: 2x + 3y = 12 dan x - y = 1.">
+                                Sistem Persamaan Linear
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Area Notifikasi / Error -->
+                <div id="alertBox" class="hidden rounded-xl p-4 flex items-start gap-3 text-sm transition-all">
+                    <i id="alertIcon" data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                    <div class="flex-1">
+                        <p id="alertMessage" class="font-medium"></p>
+                    </div>
+                    <button id="closeAlertBtn" class="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Area Loading Skeleton -->
+                <section id="loadingSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-8 h-8 rounded-full border-4 border-indigo-200 dark:border-indigo-900 border-t-indigo-600 animate-spin"></div>
+                        <div>
+                            <h3 class="font-semibold text-slate-900 dark:text-white text-sm sm:text-base">Sedang menganalisis & menghitung...</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Menyusun langkah penyelesaian yang rapi dan mudah dipahami</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="h-4 skeleton rounded-lg w-3/4"></div>
+                        <div class="h-4 skeleton rounded-lg w-full"></div>
+                        <div class="h-12 skeleton rounded-xl w-full my-4"></div>
+                        <div class="h-4 skeleton rounded-lg w-5/6"></div>
+                        <div class="h-4 skeleton rounded-lg w-2/3"></div>
+                    </div>
+                </section>
+
+                <!-- Kartu Hasil Pembahasan -->
+                <section id="resultSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <!-- Header Hasil -->
+                    <div class="bg-slate-50 dark:bg-slate-800/60 px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i data-lucide="check-check" class="w-5 h-5"></i>
+                            </div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                Langkah Penyelesaian
+                            </h2>
+                        </div>
+                        <button id="copyResultBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Teks</span>
+                        </button>
+                    </div>
+
+                    <!-- Isi Pembahasan (Rendered Markdown + KaTeX) -->
+                    <div id="resultContent" class="math-output p-5 sm:p-6 text-slate-700 dark:text-slate-300 text-sm sm:text-base overflow-x-auto">
+                        <!-- Konten dari Gemini akan dirender di sini -->
+                    </div>
+                </section>
+
+                <!-- Empty State (Sebelum ada soal dijawab) -->
+                <section id="emptyState" class="bg-white/60 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 sm:p-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center">
+                        <i data-lucide="calculator" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 mb-2">
+                        Siap Membantu Belajar Matematika
+                    </h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                        Ketik soal matematika Anda, unggah foto dari buku catatan, atau pilih contoh soal cepat di atas untuk melihat pembahasan lengkapnya.
+                    </p>
+                </section>
+            </div>
+
+            <!-- Kolom Kanan / Sidebar: Riwayat Soal -->
+            <aside id="historySidebar" class="lg:col-span-4 hidden lg:block fixed lg:static inset-0 z-40 lg:z-auto bg-slate-900/50 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none p-4 lg:p-0 flex items-center justify-center">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl lg:shadow-sm border border-slate-200 dark:border-slate-800 w-full max-w-md lg:max-w-none max-h-[85vh] lg:max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden sticky top-24">
+                    <!-- Header Riwayat -->
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/50">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="history" class="w-5 h-5 text-indigo-500"></i>
+                            <h2 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Riwayat Soal</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="clearHistoryBtn" class="text-xs font-medium text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 hidden transition-colors">
+                                Hapus Semua
+                            </button>
+                            <button id="closeHistoryBtn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Riwayat -->
+                    <div id="historyList" class="p-3 overflow-y-auto flex-1 space-y-2">
+                        <!-- Item riwayat dirender via JS -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800/60">
+        <p>MathSolver AI &bull; Ditenagai oleh Gemini API & KaTeX &bull; Dirancang untuk membantu pemahaman konsep matematika.</p>
+    </footer>
+
+    <!-- Modal Pengaturan API Key -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden">
+            <!-- Header Modal -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-base">Pengaturan Gemini API Key</h3>
+                </div>
+                <button id="closeApiKeyModalBtn" aria-label="Tutup Modal" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="p-5 space-y-4">
+                <p id="apiKeyModalNotice" class="hidden text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3">
+                    Masukkan Gemini API Key Anda terlebih dahulu agar MathSolver AI dapat menyelesaikan soal.
+                </p>
+
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Kunci API disimpan secara lokal di browser Anda (<code class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">localStorage</code>) dan tidak dikirim ke server lain selain Google Gemini API. Dapatkan kunci gratis di
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Google AI Studio</a>.
+                </p>
+
+                <div>
+                    <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Gemini API Key
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            id="apiKeyInput"
+                            placeholder="Tempel API Key di sini (contoh: AIza...)"
+                            autocomplete="off"
+                            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 pl-3.5 pr-11 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                        >
+                        <button type="button" id="toggleApiKeyVisibilityBtn" title="Tampilkan / Sembunyikan API Key" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors">
+                            <i id="apiKeyEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Modal -->
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" id="clearApiKeyBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900/50 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Hapus Key</span>
+                    </button>
+                    <button type="button" id="saveApiKeyBtn" class="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 shadow-md shadow-indigo-500/20 transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Key</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Utama Aplikasi -->
+    <script>
+        // Konfigurasi API Gemini (API Key diambil dari localStorage pengguna)
+        const API_KEY_STORAGE = 'gemini_api_key';
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        function getStoredApiKey() {
+            return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        }
+
+        function getGeminiApiUrl(key) {
+            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+        }
+
+        // State Aplikasi
+        let selectedImageBase64 = null;
+        let selectedImageMimeType = null;
+        let lastRawMarkdownResult = "";
+        let historyData = [];
+
+        // Elemen DOM
+        const problemInput = document.getElementById('problemInput');
+        const clearInputBtn = document.getElementById('clearInputBtn');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const uploadImageBtn = document.getElementById('uploadImageBtn');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+        const solveBtn = document.getElementById('solveBtn');
+        const loadingSection = document.getElementById('loadingSection');
+        const resultSection = document.getElementById('resultSection');
+        const resultContent = document.getElementById('resultContent');
+        const emptyState = document.getElementById('emptyState');
+        const copyResultBtn = document.getElementById('copyResultBtn');
+        const alertBox = document.getElementById('alertBox');
+        const alertMessage = document.getElementById('alertMessage');
+        const alertIcon = document.getElementById('alertIcon');
+        const closeAlertBtn = document.getElementById('closeAlertBtn');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const historySidebar = document.getElementById('historySidebar');
+        const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+        const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        // Elemen Modal API Key
+        const openApiKeyModalBtn = document.getElementById('openApiKeyModalBtn');
+        const apiKeyBtnLabel = document.getElementById('apiKeyBtnLabel');
+        const apiKeyModal = document.getElementById('apiKeyModal');
+        const closeApiKeyModalBtn = document.getElementById('closeApiKeyModalBtn');
+        const apiKeyModalNotice = document.getElementById('apiKeyModalNotice');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const toggleApiKeyVisibilityBtn = document.getElementById('toggleApiKeyVisibilityBtn');
+        const apiKeyEyeIcon = document.getElementById('apiKeyEyeIcon');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+
+        // Elemen Keyboard MTK
+        const toggleKeyboardBtn = document.getElementById('toggleKeyboardBtn');
+        const keyboardChevron = document.getElementById('keyboardChevron');
+        const mathKeyboardPanel = document.getElementById('mathKeyboardPanel');
+        const kbKeysGrid = document.getElementById('kbKeysGrid');
+        const kbBackspaceBtn = document.getElementById('kbBackspaceBtn');
+        const kbClearBtn = document.getElementById('kbClearBtn');
+
+        // Definisi Simbol Keyboard MTK
+        const MATH_KEYS = {
+            dasar: [
+                { label: '+', val: ' + ' },
+                { label: '−', val: ' - ' },
+                { label: '×', val: ' × ' },
+                { label: '÷', val: ' ÷ ' },
+                { label: '=', val: ' = ' },
+                { label: '≠', val: ' ≠ ' },
+                { label: 'x', val: 'x' },
+                { label: 'y', val: 'y' },
+                { label: '( )', val: '()', offset: 1 },
+                { label: 'x²', val: '^2' },
+                { label: 'xⁿ', val: '^' },
+                { label: '√( )', val: '√()', offset: 1 },
+                { label: 'a/b', val: '()/()', offset: 4 },
+                { label: '±', val: ' ± ' },
+                { label: 'π', val: 'π' },
+                { label: '|x|', val: '||', offset: 1 }
+            ],
+            kalkulus: [
+                { label: '∫', val: '∫ ' },
+                { label: '∑', val: '∑ ' },
+                { label: 'lim', val: 'lim(x→)' , offset: 1 },
+                { label: 'd/dx', val: 'd/dx ' },
+                { label: 'sin', val: 'sin()', offset: 1 },
+                { label: 'cos', val: 'cos()', offset: 1 },
+                { label: 'tan', val: 'tan()', offset: 1 },
+                { label: 'log', val: 'log()', offset: 1 },
+                { label: 'ln', val: 'ln()', offset: 1 },
+                { label: 'e', val: 'e' },
+                { label: '∞', val: '∞' },
+                { label: 'Δ', val: 'Δ' }
+            ],
+            himpunan: [
+                { label: '<', val: ' < ' },
+                { label: '>', val: ' > ' },
+                { label: '≤', val: ' ≤ ' },
+                { label: '≥', val: ' ≥ ' },
+                { label: '≈', val: ' ≈ ' },
+                { label: '∈', val: ' ∈ ' },
+                { label: '∉', val: ' ∉ ' },
+                { label: '∪', val: ' ∪ ' },
+                { label: '∩', val: ' ∩ ' },
+                { label: '∅', val: '∅' },
+                { label: '⊂', val: ' ⊂ ' },
+                { label: '∀', val: '∀' },
+                { label: '∃', val: '∃' }
+            ],
+            yunani: [
+                { label: 'α', val: 'α' },
+                { label: 'β', val: 'β' },
+                { label: 'γ', val: 'γ' },
+                { label: 'θ', val: 'θ' },
+                { label: 'λ', val: 'λ' },
+                { label: 'μ', val: 'μ' },
+                { label: 'σ', val: 'σ' },
+                { label: '∠', val: '∠' },
+                { label: '°', val: '°' },
+                { label: '⊥', val: ' ⊥ ' },
+                { label: '∥', val: ' ∥ ' },
+                { label: '△', val: '△' }
+            ]
+        };
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            updateApiKeyButtonUI();
+            loadHistory();
+            renderKeyboardKeys('dasar');
+            lucide.createIcons();
+        });
+
+        // === MANAJEMEN API KEY (localStorage) ===
+        function updateApiKeyButtonUI() {
+            const hasKey = !!getStoredApiKey();
+            if (hasKey) {
+                apiKeyBtnLabel.textContent = 'API Key Aktif';
+                openApiKeyModalBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors';
+            } else {
+                apiKeyBtnLabel.textContent = 'Set API Key';
+                openApiKeyModalBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors';
+            }
+        }
+
+        function openApiKeyModal(showNotice = false) {
+            apiKeyInput.value = getStoredApiKey();
+            apiKeyInput.type = 'password';
+            apiKeyEyeIcon.setAttribute('data-lucide', 'eye');
+            apiKeyModalNotice.classList.toggle('hidden', !showNotice);
+            apiKeyModal.classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => apiKeyInput.focus(), 50);
+        }
+
+        function closeApiKeyModal() {
+            apiKeyModal.classList.add('hidden');
+            apiKeyModalNotice.classList.add('hidden');
+        }
+
+        openApiKeyModalBtn.addEventListener('click', () => openApiKeyModal(false));
+        closeApiKeyModalBtn.addEventListener('click', closeApiKeyModal);
+        apiKeyModal.addEventListener('click', (e) => {
+            if (e.target === apiKeyModal) closeApiKeyModal();
+        });
+
+        toggleApiKeyVisibilityBtn.addEventListener('click', () => {
+            const isHidden = apiKeyInput.type === 'password';
+            apiKeyInput.type = isHidden ? 'text' : 'password';
+            apiKeyEyeIcon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        });
+
+        saveApiKeyBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            if (!key) {
+                showAlert('API Key tidak boleh kosong.');
+                return;
+            }
+            localStorage.setItem(API_KEY_STORAGE, key);
+            updateApiKeyButtonUI();
+            closeApiKeyModal();
+            showAlert('Gemini API Key berhasil disimpan di browser Anda!', 'success');
+        });
+
+        clearApiKeyBtn.addEventListener('click', () => {
+            localStorage.removeItem(API_KEY_STORAGE);
+            apiKeyInput.value = '';
+            updateApiKeyButtonUI();
+            showAlert('API Key telah dihapus dari browser Anda.', 'success');
+        });
+
+        // === LOGIKA KEYBOARD MTK ===
+        function renderKeyboardKeys(tabName) {
+            kbKeysGrid.innerHTML = '';
+            const keys = MATH_KEYS[tabName] || [];
+            keys.forEach(k => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = k.label;
+                btn.className = 'py-2.5 px-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/70 active:scale-95 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-sm shadow-sm transition-all flex items-center justify-center';
+                btn.addEventListener('click', () => insertAtCursor(k.val, k.offset || 0));
+                kbKeysGrid.appendChild(btn);
+            });
+        }
+
+        function insertAtCursor(text, backOffset = 0) {
+            const start = problemInput.selectionStart;
+            const end = problemInput.selectionEnd;
+            const val = problemInput.value;
+            problemInput.value = val.substring(0, start) + text + val.substring(end);
+            const newPos = start + text.length - backOffset;
+            problemInput.focus();
+            problemInput.setSelectionRange(newPos, newPos);
+            clearInputBtn.classList.remove('hidden');
+        }
+
+        document.querySelectorAll('.kb-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.kb-tab').forEach(t => {
+                    t.className = 'kb-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors';
+                });
+                tab.className = 'kb-tab active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm transition-colors';
+                renderKeyboardKeys(tab.getAttribute('data-tab'));
+            });
+        });
+
+        toggleKeyboardBtn.addEventListener('click', () => {
+            const isHidden = mathKeyboardPanel.classList.toggle('hidden');
+            keyboardChevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        });
+
+        kbBackspaceBtn.addEventListener('click', () => {
+            const start = problemInput.selectionStart;
+            const end = problemInput.selectionEnd;
+            const val = problemInput.value;
+            if (start === end && start > 0) {
+                problemInput.value = val.substring(0, start - 1) + val.substring(end);
+                problemInput.setSelectionRange(start - 1, start - 1);
+            } else if (start !== end) {
+                problemInput.value = val.substring(0, start) + val.substring(end);
+                problemInput.setSelectionRange(start, start);
+            }
+            problemInput.focus();
+            clearInputBtn.classList.toggle('hidden', problemInput.value.trim() === '' && !selectedImageBase64);
+        });
+
+        kbClearBtn.addEventListener('click', () => {
+            problemInput.value = '';
+            problemInput.focus();
+            clearInputBtn.classList.toggle('hidden', !selectedImageBase64);
+        });
+
+        // === MANAJEMEN TEMA (GELAP / TERANG) ===
+        function initTheme() {
+            const savedTheme = localStorage.getItem('mathsolver_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('mathsolver_theme', isDark ? 'dark' : 'light');
+        });
+
+        // === NOTIFIKASI / PESAN (Tanpa alert()) ===
+        function showAlert(message, type = 'error') {
+            alertMessage.textContent = message;
+            alertBox.className = 'rounded-xl p-4 flex items-start gap-3 text-sm transition-all ';
+            if (type === 'error') {
+                alertBox.className += 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900';
+                alertIcon.setAttribute('data-lucide', 'alert-circle');
+            } else {
+                alertBox.className += 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900';
+                alertIcon.setAttribute('data-lucide', 'check-circle-2');
+            }
+            alertBox.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        closeAlertBtn.addEventListener('click', () => {
+            alertBox.classList.add('hidden');
+        });
+
+        // === INPUT TEKS & CONTOH CEPAT ===
+        problemInput.addEventListener('input', () => {
+            clearInputBtn.classList.toggle('hidden', problemInput.value.trim() === '' && !selectedImageBase64);
+        });
+
+        clearInputBtn.addEventListener('click', () => {
+            problemInput.value = '';
+            removeSelectedImage();
+            clearInputBtn.classList.add('hidden');
+            problemInput.focus();
+        });
+
+        document.querySelectorAll('.example-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const prompt = chip.getAttribute('data-prompt');
+                problemInput.value = prompt;
+                clearInputBtn.classList.remove('hidden');
+                problemInput.focus();
+                // Gulir halus ke area input di HP
+                problemInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+
+        // === UNGGAH & TEMPEL GAMBAR ===
+        uploadImageBtn.addEventListener('click', () => {
+            imageFileInput.click();
+        });
+
+        imageFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processImageFile(file);
+        });
+
+        // Mendukung Ctrl+V untuk menempel gambar
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let item of items) {
+                if (item.type.indexOf('image') === 0) {
+                    const blob = item.getAsFile();
+                    processImageFile(blob);
+                    break;
+                }
+            }
+        });
+
+        function processImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showAlert('Mohon unggah file berformat gambar (JPG, PNG, WEBP, dll.).');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const dataUrl = event.target.result;
+                imagePreview.src = dataUrl;
+                imagePreviewContainer.classList.remove('hidden');
+                clearInputBtn.classList.remove('hidden');
+                
+                // Pisahkan header data URL untuk mendapatkan base64 murni
+                const parts = dataUrl.split(',');
+                selectedImageMimeType = file.type;
+                selectedImageBase64 = parts[1];
+                alertBox.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeSelectedImage() {
+            selectedImageBase64 = null;
+            selectedImageMimeType = null;
+            imagePreview.src = '';
+            imagePreviewContainer.classList.add('hidden');
+            imageFileInput.value = '';
+            clearInputBtn.classList.toggle('hidden', problemInput.value.trim() === '');
+        }
+
+        removeImageBtn.addEventListener('click', removeSelectedImage);
+
+        // === PEMANGGILAN GEMINI API DENGAN EXPONENTIAL BACKOFF ===
+        async function callGeminiWithRetry(payload, userApiKey, maxRetries = 3) {
+            let delay = 1000;
+            const apiUrl = getGeminiApiUrl(userApiKey);
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && attempt < maxRetries) {
+                            await new Promise(res => setTimeout(res, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`HTTP Error: ${response.status}`);
+                    }
+
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // === PROSES PENYELESAIAN SOAL ===
+        solveBtn.addEventListener('click', handleSolve);
+
+        async function handleSolve() {
+            const userApiKey = getStoredApiKey();
+            if (!userApiKey) {
+                openApiKeyModal(true);
+                return;
+            }
+
+            const promptText = problemInput.value.trim();
+
+            if (!promptText && !selectedImageBase64) {
+                showAlert('Silakan ketik soal matematika atau unggah gambar soal terlebih dahulu.');
+                return;
+            }
+
+            // UI State: Loading
+            solveBtn.disabled = true;
+            alertBox.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            const systemPrompt = `Kamu adalah MathSolver AI. Tugasmu menyelesaikan soal matematika (teks atau gambar) LANGSUNG dengan urutan langkah perhitungan matematika baris demi baris.
+
+ATURAN WAJIB (SANGAT KETAT):
+1. DILARANG menulis paragraf penjelasan, pembukaan, penutup, atau kalimat panjang.
+2. Jika perlu label/tulisan, WAJIB sangat pendek (maksimal 1–3 kata saja), contoh: "Diketahui:", "Substitusi:", "Faktorkan:", "Hasil:", "Jadi,".
+3. Tampilkan setiap langkah perhitungan dalam format LaTeX blok ($$...$$) atau sebaris ($...$) secara berurutan ke bawah seperti coretan buku tulis yang rapi.
+4. Pastikan perhitungan 100% akurat.
+
+Contoh format jawaban yang benar:
+Diketahui:
+$$x^2 - 5x + 6 = 0$$
+
+Faktorkan:
+$$(x - 2)(x - 3) = 0$$
+
+$$x - 2 = 0 \\quad \\text{atau} \\quad x - 3 = 0$$
+
+Jadi,
+> $$x = 2 \\quad \\text{atau} \\quad x = 3$$`;
+
+            // Siapkan parts payload
+            const userParts = [];
+            if (promptText) {
+                userParts.push({ text: promptText });
+            } else {
+                userParts.push({ text: "Tolong identifikasi dan selesaikan soal matematika yang ada pada gambar ini secara bertahap." });
+            }
+
+            if (selectedImageBase64 && selectedImageMimeType) {
+                userParts.push({
+                    inlineData: {
+                        mimeType: selectedImageMimeType,
+                        data: selectedImageBase64
+                    }
+                });
+            }
+
+            const payload = {
+                contents: [{ role: 'user', parts: userParts }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const result = await callGeminiWithRetry(payload, userApiKey);
+                const textResponse = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!textResponse) {
+                    throw new Error('Tidak menerima jawaban dari AI.');
+                }
+
+                lastRawMarkdownResult = textResponse;
+                renderMathSolution(textResponse);
+
+                // Simpan ke riwayat
+                const historyTitle = promptText ? (promptText.length > 65 ? promptText.substring(0, 65) + '...' : promptText) : '📷 Soal dari Gambar';
+                addToHistory({
+                    id: Date.now(),
+                    title: historyTitle,
+                    fullPrompt: promptText || 'Soal dari gambar',
+                    response: textResponse,
+                    hasImage: !!selectedImageBase64,
+                    timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                });
+
+                loadingSection.classList.add('hidden');
+                resultSection.classList.remove('hidden');
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            } catch (error) {
+                loadingSection.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                showAlert('Maaf, terjadi kendala saat menghubungi AI. Pastikan koneksi internet stabil dan coba lagi.');
+            } finally {
+                solveBtn.disabled = false;
+            }
+        }
+
+        // === RENDERING MARKDOWN & KATEX ===
+        function renderMathSolution(markdownText) {
+            // Amankan delimiter LaTeX agar tidak rusak oleh Marked.js
+            const mathBlocks = [];
+            let protectedText = markdownText.replace(/\$\$([\s\S]*?)\$\$/g, (match) => {
+                mathBlocks.push(match);
+                return `%%MATH_BLOCK_${mathBlocks.length - 1}%%`;
+            });
+            protectedText = protectedText.replace(/\$([^\$\n]+?)\$/g, (match) => {
+                mathBlocks.push(match);
+                return `%%MATH_BLOCK_${mathBlocks.length - 1}%%`;
+            });
+
+            // Parse Markdown
+            let html = marked.parse(protectedText);
+
+            // Kembalikan LaTeX ke HTML
+            html = html.replace(/%%MATH_BLOCK_(\d+)%%/g, (_, index) => mathBlocks[parseInt(index)]);
+            resultContent.innerHTML = html;
+
+            // Render rumus dengan KaTeX auto-render
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(resultContent, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // === SALIN HASIL ===
+        copyResultBtn.addEventListener('click', () => {
+            if (!lastRawMarkdownResult) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = lastRawMarkdownResult;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showAlert('Pembahasan berhasil disalin ke clipboard!', 'success');
+            } catch (err) {
+                showAlert('Gagal menyalin teks.');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        // === MANAJEMEN RIWAYAT (localStorage) ===
+        function loadHistory() {
+            try {
+                const stored = localStorage.getItem('mathsolver_history');
+                historyData = stored ? JSON.parse(stored) : [];
+            } catch {
+                historyData = [];
+            }
+            renderHistoryList();
+        }
+
+        function saveHistory() {
+            localStorage.setItem('mathsolver_history', JSON.stringify(historyData.slice(0, 20)));
+        }
+
+        function addToHistory(item) {
+            historyData.unshift(item);
+            if (historyData.length > 20) historyData.pop();
+            saveHistory();
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            historyList.innerHTML = '';
+            if (historyData.length === 0) {
+                clearHistoryBtn.classList.add('hidden');
+                historyList.innerHTML = `
+                    <div class="text-center py-8 px-4 text-slate-400 dark:text-slate-500">
+                        <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-xs">Belum ada riwayat soal.<br>Soal yang Anda selesaikan akan muncul di sini.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            clearHistoryBtn.classList.remove('hidden');
+            historyData.forEach(item => {
+                const el = document.createElement('button');
+                el.className = 'w-full text-left p-3 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 border border-transparent hover:border-indigo-100 dark:hover:border-slate-700 transition-all group';
+                el.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 line-clamp-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                            ${item.title.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+                        </p>
+                        <span class="text-[10px] text-slate-400 shrink-0">${item.timestamp || ''}</span>
+                    </div>
+                `;
+                el.addEventListener('click', () => {
+                    problemInput.value = item.fullPrompt;
+                    clearInputBtn.classList.remove('hidden');
+                    lastRawMarkdownResult = item.response;
+                    emptyState.classList.add('hidden');
+                    loadingSection.classList.add('hidden');
+                    resultSection.classList.remove('hidden');
+                    renderMathSolution(item.response);
+                    
+                    // Tutup sidebar jika di mode mobile
+                    if (window.innerWidth < 1024) {
+                        historySidebar.classList.add('hidden');
+                    }
+                    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                historyList.appendChild(el);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            historyData = [];
+            saveHistory();
+            renderHistoryList();
+        });
+
+        // === TOGGLE SIDEBAR RIWAYAT DI MOBILE ===
+        toggleHistoryBtn.addEventListener('click', () => {
+            historySidebar.classList.remove('hidden');
+        });
+
+        closeHistoryBtn.addEventListener('click', () => {
+            historySidebar.classList.add('hidden');
+        });
+
+        historySidebar.addEventListener('click', (e) => {
+            if (e.target === historySidebar && window.innerWidth < 1024) {
+                historySidebar.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
